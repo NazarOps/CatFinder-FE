@@ -37,7 +37,6 @@ function isExpired(expiresAt) {
 
 function emptySession() {
   return {
-    token: null,
     user: null,
     expiresAt: null,
     isAuthenticated: false,
@@ -80,10 +79,10 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  setAuth: ({ token, user, expiresAt }) => {
+  setAuth: ({ user, expiresAt }) => {
     const normalizedExpiresAt = parseExpiresAt(expiresAt);
 
-    if (!token || !user || !normalizedExpiresAt || isExpired(normalizedExpiresAt)) {
+    if (!user || !normalizedExpiresAt || isExpired(normalizedExpiresAt)) {
       get().clearAuth();
       return;
     }
@@ -92,20 +91,12 @@ export const useAuthStore = create((set, get) => ({
     clearLogoutTimer();
     queryClient.clear();
 
-    set({
-      token,
-      user,
-      expiresAt: normalizedExpiresAt,
-      isAuthenticated: true,
-      isAuthResolved: true,
-    });
 
     scheduleLogout(normalizedExpiresAt, get().clearAuth);
   },
 
   setAuthFromResponse: (authData) => {
     get().setAuth({
-      token: authData.token,
       expiresAt: authData.expiresAt,
       user: {
         accountId: authData.accountId,
