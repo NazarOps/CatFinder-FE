@@ -34,7 +34,7 @@ export default function PrintAdvertisement({ advertisement, images, advertisemen
         {/* Body */}
         <div className="print-body">
 
-          {/* Image */}
+          {/* Bild */}
           {firstImage && (
             <img
               src={resolveBackendAssetUrl(firstImage)}
@@ -72,7 +72,7 @@ export default function PrintAdvertisement({ advertisement, images, advertisemen
           <div className="print-qr-footer">
             <QRCodeSVG value={advertisementUrl} size={120} />
             <div className="print-qr-label">
-              <div className="print-qr-label-title">Scanna för att se annonsen online</div>
+              <div className="print-qr-label-title">Skanna för att se annonsen online</div>
               <div className="print-qr-url">{advertisementUrl}</div>
             </div>
           </div>

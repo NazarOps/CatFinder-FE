@@ -27,9 +27,9 @@ export default function AdvertisementsPage() {
   });
 
   const { data: savedIds = new Set() } = useQuery({
-    queryKey: ["savedAdvertisements", user?.accountId],
-    queryFn: () => advertisementService.getSaved(user.accountId),
-    select: (ads) => new Set(ads.map((ad) => ad.advertisementId)),
+    queryKey: ["savedAdvertisements"],
+    queryFn: advertisementService.getSavedEntries,
+    select: (entries) => new Set(entries.map((entry) => entry.advertisementId)),
     enabled: !!user?.accountId,
   });
 

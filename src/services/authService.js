@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-// authService - hantering av login och registration
+// authService - hantering av inloggning och registrering
 export const authService = {
   async login(credentials) {
     const { data } = await api.post("/auth/login", credentials);
@@ -21,6 +21,11 @@ export const authService = {
 
   async resetPassword(payload) {
     const { data } = await api.post("/auth/reset-password", payload);
+    return data;
+  },
+
+  async logout() {
+    const { data } = await api.post("/auth/logout");
     return data;
   },
 

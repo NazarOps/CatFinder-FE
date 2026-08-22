@@ -7,7 +7,7 @@ import { useAuthStore } from "../store/authStore";
 // LoginPage - inloggningsformulär
 export default function LoginPage() {
   const navigate = useNavigate();
-  const setAuth = useAuthStore((state) => state.setAuth);
+  const setAuthFromResponse = useAuthStore((state) => state.setAuthFromResponse);
 
   const [form, setForm] = useState({
     usernameOrEmail: "",
@@ -17,17 +17,7 @@ export default function LoginPage() {
   const loginMutation = useMutation({
     mutationFn: authService.login,
     onSuccess: (data) => {
-      const authData = data.data;
-      setAuth({
-        token: authData.token,
-        expiresAt: authData.expiresAt,
-        user: {
-          accountId: authData.accountId,
-          username: authData.username,
-          email: authData.email,
-          role: authData.role,
-        },
-      });
+      setAuthFromResponse(data.data);
       navigate("/advertisements");
     },
     onError: (error) => {

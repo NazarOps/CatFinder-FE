@@ -1,18 +1,29 @@
-import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { authService } from "../services/authService";
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
+  const { token: pathToken } = useParams();
   const [searchParams] = useSearchParams();
 
   const [form, setForm] = useState({
     email: searchParams.get("email") || "",
-    code: searchParams.get("code") || "",
+    code: searchParams.get("code") || pathToken || "",
     newPassword: "",
     confirmPassword: "",
   });
+
+  useEffect(() => {
+    const hasUrlSecrets = Boolean(
+      searchParams.get("email") || searchParams.get("code") || pathToken
+    );
+
+    if (hasUrlSecrets) {
+      navigate("/resetpassword", { replace: true });
+    }
+  }, [navigate, pathToken, searchParams]);
 
   const resetPasswordMutation = useMutation({
     mutationFn: authService.resetPassword,

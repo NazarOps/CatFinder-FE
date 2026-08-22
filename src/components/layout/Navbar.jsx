@@ -1,5 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import { useEffect } from "react";
+import { authService } from "../../services/authService";
 import { useAuthStore } from "../../store/authStore";
 import { useCatModeStore } from "../../store/catModeStore";
 import { useSoundStore } from "../../store/soundStore";
@@ -7,7 +8,7 @@ import { useSoundStore } from "../../store/soundStore";
 export default function Navbar() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
+  const clearAuth = useAuthStore((state) => state.clearAuth);
   const isAdmin = user?.role === "Admin";
   const catMode = useCatModeStore((state) => state.catMode);
   const toggleCatMode = useCatModeStore((state) => state.toggle);
@@ -26,6 +27,16 @@ export default function Navbar() {
   useEffect(() => {
     document.body.classList.toggle("cat-mode", catMode);
   }, [catMode]);
+
+  async function handleLogout() {
+    try {
+      await authService.logout();
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      clearAuth();
+    }
+  }
 
   return (
     <header>
@@ -88,7 +99,7 @@ export default function Navbar() {
           </button>
 
           {isAuthenticated ? (
-            <button className="btn secondary" onClick={logout}>
+            <button className="btn secondary" onClick={handleLogout}>
               Logga ut
             </button>
           ) : (

@@ -102,12 +102,16 @@ export default function AdvertisementDetailsPage() {
   const [reportComment, setReportComment] = useState("");
   const [reporting, setReporting] = useState(false);
 
-  const { data: saved = false } = useQuery({
-    queryKey: ["savedAdvertisements", user?.accountId],
-    queryFn: () => advertisementService.getSaved(user.accountId),
-    select: (ads) => ads.some((ad) => ad.advertisementId === Number(id)),
+  const { data: savedEntry = null } = useQuery({
+    queryKey: ["savedAdvertisements"],
+    queryFn: advertisementService.getSavedEntries,
+    select: (entries) => (
+      entries.find((entry) => entry.advertisementId === Number(id)) ?? null
+    ),
     enabled: !!user?.accountId,
   });
+
+  const saved = !!savedEntry;
 
   useEffect(() => {
     async function load() {
@@ -143,22 +147,17 @@ export default function AdvertisementDetailsPage() {
     if (!isAuthenticated) return;
 
     setSaving(true);
-    const queryKey = ["savedAdvertisements", user?.accountId];
-
-    queryClient.setQueryData(queryKey, (old = []) =>
-      saved
-        ? old.filter((ad) => ad.advertisementId !== Number(id))
-        : [...old, advertisement]
-    );
+    const queryKey = ["savedAdvertisements"];
 
     try {
       if (saved) {
-        await advertisementService.unsave(id);
+        await advertisementService.unsave(savedEntry.savedAdvertisementId);
       } else {
         await advertisementService.save(id);
       }
+      await queryClient.invalidateQueries({ queryKey });
     } catch (err) {
-      queryClient.invalidateQueries({ queryKey });
+      await queryClient.invalidateQueries({ queryKey });
       alert("Kunde inte spara annonsen: " + (err.response?.data?.title || err.message));
     } finally {
       setSaving(false);

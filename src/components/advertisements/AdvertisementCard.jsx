@@ -62,14 +62,31 @@ export default function AdvertisementCard({ advertisement, isSaved = false }) {
     if (!user) return;
     setSaving(true);
     try {
+      let savedEntries = queryClient.getQueryData(["savedAdvertisements"]);
+
+      if (!Array.isArray(savedEntries)) {
+        savedEntries = await queryClient.fetchQuery({
+          queryKey: ["savedAdvertisements"],
+          queryFn: advertisementService.getSavedEntries,
+        });
+      }
+
       if (saved) {
-        await advertisementService.unsave(advertisement.advertisementId);
+        const savedEntry = savedEntries.find(
+          (entry) => entry.advertisementId === advertisement.advertisementId
+        );
+
+        if (!savedEntry) {
+          throw new Error("Kunde inte hitta den sparade annonsen.");
+        }
+
+        await advertisementService.unsave(savedEntry.savedAdvertisementId);
         setSaved(false);
       } else {
         await advertisementService.save(advertisement.advertisementId);
         setSaved(true);
       }
-      queryClient.invalidateQueries({ queryKey: ["savedAdvertisements"] });
+      await queryClient.invalidateQueries({ queryKey: ["savedAdvertisements"] });
     } catch (err) {
       alert("Kunde inte spara annonsen: " + (err.response?.data?.title || err.message));
     } finally {
