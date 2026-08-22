@@ -11,8 +11,19 @@ export default function SavedAdvertisementsPage() {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["savedAdvertisements", user?.accountId],
-    queryFn: () => advertisementService.getSaved(user.accountId),
+    queryKey: ["savedAdvertisements"],
+    queryFn: advertisementService.getSavedEntries,
+    select: (entries) =>
+      entries
+        .map((entry) => (
+          entry.advertisement
+            ? {
+                ...entry.advertisement,
+                savedAdvertisementId: entry.savedAdvertisementId,
+              }
+            : null
+        ))
+        .filter(Boolean),
     enabled: !!user?.accountId,
   });
 

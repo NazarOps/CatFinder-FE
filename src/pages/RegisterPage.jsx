@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authService } from "../services/authService";
+import { useAuthStore } from "../store/authStore";
 
 // RegisterPage - registreringssida för att skapa nytt konto
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const setAuthFromResponse = useAuthStore((state) => state.setAuthFromResponse);
 
   // State för formulärdata
   const [form, setForm] = useState({
@@ -38,16 +40,17 @@ export default function RegisterPage() {
 
     try {
       // Skickar endast de fält som backendens RegisterDto accepterar
-      await authService.register({
+      const data = await authService.register({
         username: form.username,
         email: form.email,
         password: form.password,
       });
 
-      alert("Konto skapat! Du kan nu logga in.");
+      setAuthFromResponse(data.data);
+      alert("Konto skapat! Du är nu inloggad.");
 
-      // Navigerar användaren till login-sidan efter lyckad registrering
-      navigate("/login");
+      // Navigerar användaren vidare med aktiv session
+      navigate("/advertisements");
     } catch (error) {
       const errors = error.response?.data?.errors;
       const message = Array.isArray(errors) && errors.length > 0

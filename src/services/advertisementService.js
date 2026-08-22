@@ -34,12 +34,9 @@ export const advertisementService = {
     await api.delete(`/SavedAdvertisements/${id}`);
   },
 
-  async getSaved(accountId) {
-    const { data } = await api.get(`/SavedAdvertisements/account/${accountId}`);
-
-    return data
-      .map((saved) => saved.advertisement)
-      .filter(Boolean);
+  async getSavedEntries() {
+    const { data } = await api.get("/SavedAdvertisements/account");
+    return Array.isArray(data) ? data : (data.data ?? []);
   },
 
   async delete(id) {

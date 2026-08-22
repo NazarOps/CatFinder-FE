@@ -32,7 +32,7 @@ export default function AdminPortalPage() {
   const [expandedReports, setExpandedReports] = useState(new Set());
   const [previewAd, setPreviewAd] = useState(null);
 
-  const { data: ads = [], isLoading, isError } = useQuery({
+  const { data: ads = [], isLoading, isError, error } = useQuery({
     queryKey: ["admin-advertisements"],
     queryFn: adminService.getAllAdvertisements,
   });
@@ -96,6 +96,9 @@ export default function AdminPortalPage() {
   }
 
   if (isLoading) return <section className="page"><p>Laddar annonser...</p></section>;
+  if (error?.response?.status === 403) {
+    return <section className="page"><p>Du har inte behörighet att öppna adminportalen.</p></section>;
+  }
   if (isError) return <section className="page"><p>Fel vid hämtning av annonser.</p></section>;
 
   const sorted = [...ads].sort((a, b) => {

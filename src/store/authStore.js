@@ -1,15 +1,15 @@
 import { create } from "zustand";
-
-const TOKEN_KEY = "catfinder_token";
-const USER_KEY = "catfinder_user";
-const EXPIRES_AT_KEY = "catfinder_expires_at";
+import { queryClient } from "../queryClient";
 
 let logoutTimerId = null;
+const legacyAuthStorageKeys = [
+  "catfinder_token",
+  "catfinder_user",
+  "catfinder_expires_at",
+];
 
-function clearStoredAuth() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  localStorage.removeItem(EXPIRES_AT_KEY);
+function clearLegacyAuthStorage() {
+  legacyAuthStorageKeys.forEach((key) => localStorage.removeItem(key));
 }
 
 function clearLogoutTimer() {
@@ -35,37 +35,14 @@ function isExpired(expiresAt) {
   return new Date(expiresAt).getTime() <= Date.now();
 }
 
-function getStoredSession() {
-  const token = localStorage.getItem(TOKEN_KEY);
-  const storedUser = localStorage.getItem(USER_KEY);
-  const expiresAt = parseExpiresAt(localStorage.getItem(EXPIRES_AT_KEY));
-
-  if (!token || !storedUser || !expiresAt || isExpired(expiresAt)) {
-    clearStoredAuth();
-    return {
-      token: null,
-      user: null,
-      expiresAt: null,
-      isAuthenticated: false,
-    };
-  }
-
-  try {
-    return {
-      token,
-      user: JSON.parse(storedUser),
-      expiresAt,
-      isAuthenticated: true,
-    };
-  } catch {
-    clearStoredAuth();
-    return {
-      token: null,
-      user: null,
-      expiresAt: null,
-      isAuthenticated: false,
-    };
-  }
+function emptySession() {
+  return {
+    token: null,
+    user: null,
+    expiresAt: null,
+    isAuthenticated: false,
+    isAuthResolved: false,
+  };
 }
 
 function scheduleLogout(expiresAt, logout) {
@@ -88,29 +65,18 @@ function scheduleLogout(expiresAt, logout) {
   }, msUntilExpiry);
 }
 
-const initialSession = getStoredSession();
-
 // useAuthStore - Zustand state for authentication and session expiry
 export const useAuthStore = create((set, get) => ({
-  token: initialSession.token,
-  user: initialSession.user,
-  expiresAt: initialSession.expiresAt,
-  isAuthenticated: initialSession.isAuthenticated,
+  ...emptySession(),
 
   initializeAuth: () => {
-    const session = getStoredSession();
+    clearLegacyAuthStorage();
+    const { isAuthenticated, expiresAt } = get();
 
-    set({
-      token: session.token,
-      user: session.user,
-      expiresAt: session.expiresAt,
-      isAuthenticated: session.isAuthenticated,
-    });
-
-    if (session.isAuthenticated) {
-      scheduleLogout(session.expiresAt, get().logout);
+    if (isAuthenticated && expiresAt && !isExpired(expiresAt)) {
+      scheduleLogout(expiresAt, get().clearAuth);
     } else {
-      clearLogoutTimer();
+      get().clearAuth();
     }
   },
 
@@ -118,37 +84,47 @@ export const useAuthStore = create((set, get) => ({
     const normalizedExpiresAt = parseExpiresAt(expiresAt);
 
     if (!token || !user || !normalizedExpiresAt || isExpired(normalizedExpiresAt)) {
-      get().logout();
+      get().clearAuth();
       return;
     }
 
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    localStorage.setItem(EXPIRES_AT_KEY, normalizedExpiresAt);
+    clearLegacyAuthStorage();
+    clearLogoutTimer();
+    queryClient.clear();
 
     set({
       token,
       user,
       expiresAt: normalizedExpiresAt,
       isAuthenticated: true,
+      isAuthResolved: true,
     });
 
-    scheduleLogout(normalizedExpiresAt, get().logout);
+    scheduleLogout(normalizedExpiresAt, get().clearAuth);
   },
 
-  logout: () => {
+  setAuthFromResponse: (authData) => {
+    get().setAuth({
+      token: authData.token,
+      expiresAt: authData.expiresAt,
+      user: {
+        accountId: authData.accountId,
+        username: authData.username,
+        email: authData.email,
+        role: authData.role,
+      },
+    });
+  },
+
+  clearAuth: () => {
+    clearLegacyAuthStorage();
     clearLogoutTimer();
-    clearStoredAuth();
-
+    queryClient.clear();
     set({
-      token: null,
-      user: null,
-      expiresAt: null,
-      isAuthenticated: false,
+      ...emptySession(),
+      isAuthResolved: true,
     });
   },
-}));
 
-if (initialSession.isAuthenticated) {
-  scheduleLogout(initialSession.expiresAt, () => useAuthStore.getState().logout());
-}
+  logout: () => get().clearAuth(),
+}));
